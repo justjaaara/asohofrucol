@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/session'
 import { VerificacionForm } from '@/components/verificaciones/VerificacionForm'
+import { profesionalesActivos } from '@/lib/referencias'
 import { serialize } from '@/lib/serialize'
 import { PageHeader } from '@/components/ui/PageHeader'
 
@@ -17,16 +18,12 @@ async function getData() {
       orderBy: { orden: 'asc' },
       select: { id: true, tipo: true, valor: true, orden: true },
     }),
-    prisma.profesional.findMany({
-      where: { estado: true },
-      orderBy: { nombre: 'asc' },
-      select: { documento: true, nombre: true, correo: true, zona: true },
-    }),
+    profesionalesActivos(),
   ])
 
   return {
     parametricas: serialize(parametricas),
-    profesionales: serialize(profesionales),
+    profesionales,
   }
 }
 

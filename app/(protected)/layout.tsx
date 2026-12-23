@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { getSession } from '@/lib/session'
+import { getCurrentUser } from '@/lib/session'
 import { Nav } from '@/components/Nav'
 
 export default async function ProtectedLayout({
@@ -7,8 +7,9 @@ export default async function ProtectedLayout({
 }: {
   children: React.ReactNode
 }) {
-  const session = await getSession()
-  if (!session?.user) {
+  // getCurrentUser redirige a /cambiar-clave si hay un cambio pendiente.
+  const user = await getCurrentUser()
+  if (!user) {
     redirect('/login')
   }
 

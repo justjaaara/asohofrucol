@@ -28,7 +28,7 @@ export function DeleteButton({ id }: { id: number }) {
       type="button"
       onClick={handleDelete}
       disabled={loading}
-      className="font-medium text-danger-600 hover:underline disabled:opacity-50"
+      className="font-medium text-error-fg hover:underline disabled:opacity-50"
     >
       {loading ? 'Eliminando...' : 'Eliminar'}
     </button>

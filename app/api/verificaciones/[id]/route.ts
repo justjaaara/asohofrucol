@@ -2,7 +2,9 @@ import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUserFromRequest } from '@/lib/session'
 import { esAdmin } from '@/lib/permisos'
-import { jsonResponse, unauthorized, forbidden, notFound } from '@/lib/api'
+import { documentoDeRef, ocultarDocumentos } from '@/lib/referencias'
+import { serialize } from '@/lib/serialize'
+import { jsonResponse, errorResponse, unauthorized, forbidden, notFound } from '@/lib/api'
 import { Prisma } from '@prisma/client'
 
 const include = {
@@ -25,6 +27,12 @@ function parseDecimal(value: unknown): string | null {
 function parseBigInt(value: unknown): bigint {
   if (typeof value === 'bigint') return value
   return BigInt(value as string | number)
+}
+
+function parseProfesional(value: unknown): bigint {
+  const documento = documentoDeRef(value)
+  if (!documento) throw new Error('Profesional no válido')
+  return documento
 }
 
 function puedeAcceder(item: Awaited<ReturnType<typeof prisma.verificacion.findUnique>>, user: { documento: bigint; rol: string }) {
@@ -51,7 +59,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   if (!item) return notFound()
   if (!puedeAcceder(item, user)) return forbidden()
 
-  return jsonResponse(item)
+  return jsonResponse(ocultarDocumentos(serialize(item)))
 }
 
 export async function PUT(request: NextRequest, { params }: RouteParams) {
@@ -71,8 +79,12 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
   const body = (await request.json()) as Record<string, unknown>
 
+  for (const campo of ['idProfesionalRecaudador', 'idProfesionalVerificacion']) {
+    if (body[campo] && !documentoDeRef(body[campo])) return errorResponse('Profesional no válido')
+  }
+
   if (!esAdmin(user.rol) && body.idProfesionalVerificacion !== undefined) {
-    if (parseBigInt(body.idProfesionalVerificacion) !== user.documento) {
+    if (parseProfesional(body.idProfesionalVerificacion) !== user.documento) {
       return forbidden('No puede reasignar la verificación a otro profesional')
     }
   }
@@ -85,10 +97,10 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
   const data: Prisma.VerificacionUpdateInput = {
     profesionalRecaudador: body.idProfesionalRecaudador
-      ? { connect: { documento: parseBigInt(body.idProfesionalRecaudador) } }
+      ? { connect: { documento: parseProfesional(body.idProfesionalRecaudador) } }
       : undefined,
     profesionalVerificacion: body.idProfesionalVerificacion
-      ? { connect: { documento: parseBigInt(body.idProfesionalVerificacion) } }
+      ? { connect: { documento: parseProfesional(body.idProfesionalVerificacion) } }
       : undefined,
     tipoInformacion: body.tipoInformacion !== undefined ? String(body.tipoInformacion) : undefined,
     zona: body.zona !== undefined ? (body.zona ? String(body.zona) : null) : undefined,
@@ -140,7 +152,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     include,
   })
 
-  return jsonResponse(item)
+  return jsonResponse(ocultarDocumentos(serialize(item)))
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteParams) {

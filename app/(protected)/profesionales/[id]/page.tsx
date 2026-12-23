@@ -14,7 +14,8 @@ type Profesional = {
   documento: string
   nombre: string
   correo?: string | null
-  zona?: string | null
+  usuario?: string | null
+  zonas: string[]
   estado: boolean
   idRol: number
   rol: Rol
@@ -66,7 +67,7 @@ export default async function EditarProfesionalPage({
   return (
     <div className="space-y-6">
       <PageHeader title="Editar profesional" />
-      <ProfesionalForm profesional={profesional} roles={roles} zonas={zonas ?? []} isAdmin={admin} />
+      <ProfesionalForm profesional={profesional} roles={roles} zonas={zonas ?? []} isAdmin={admin} esPropio={user.documento.toString() === id} />
     </div>
   )
 }

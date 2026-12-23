@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { getToken } from 'next-auth/jwt'
 
-const protectedPrefixes = ['/dashboard', '/verificaciones', '/profesionales', '/maraton', '/parametricas']
-const apiProtectedPrefixes = ['/api/verificaciones', '/api/profesionales', '/api/maraton', '/api/parametricas']
+const protectedPrefixes = ['/dashboard', '/verificaciones', '/profesionales', '/maraton', '/parametricas', '/cambiar-clave', '/cruce']
+const apiProtectedPrefixes = ['/api/verificaciones', '/api/profesionales', '/api/maraton', '/api/parametricas', '/api/cuenta']
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl

@@ -16,7 +16,8 @@ type Profesional = {
   documento: string
   nombre: string
   correo?: string | null
-  zona?: string | null
+  usuario?: string | null
+  zonas?: string[]
   idRol: number
   estado?: boolean
   rol?: Rol
@@ -27,9 +28,10 @@ type ProfesionalFormProps = {
   zonas: { valor: string }[]
   profesional?: Profesional
   isAdmin?: boolean
+  esPropio?: boolean
 }
 
-export function ProfesionalForm({ roles, zonas, profesional, isAdmin = false }: ProfesionalFormProps) {
+export function ProfesionalForm({ roles, zonas, profesional, isAdmin = false, esPropio = false }: ProfesionalFormProps) {
   const router = useRouter()
   const editing = !!profesional
 
@@ -37,12 +39,13 @@ export function ProfesionalForm({ roles, zonas, profesional, isAdmin = false }: 
     documento: profesional?.documento ?? '',
     nombre: profesional?.nombre ?? '',
     correo: profesional?.correo ?? '',
-    zona: profesional?.zona ?? '',
+    zonas: profesional?.zonas ?? [],
     idRol: String(profesional?.idRol ?? roles[0]?.idRol ?? ''),
     password: '',
   })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [claveTemporal, setClaveTemporal] = useState('')
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -53,7 +56,7 @@ export function ProfesionalForm({ roles, zonas, profesional, isAdmin = false }: 
       const payload: Record<string, unknown> = {
         nombre: form.nombre,
         correo: form.correo || null,
-        zona: form.zona || null,
+        zonas: form.zonas,
       }
 
       if (editing) {
@@ -65,13 +68,8 @@ export function ProfesionalForm({ roles, zonas, profesional, isAdmin = false }: 
           setLoading(false)
           return
         }
-        if (!form.password) {
-          setError('La contraseña es obligatoria al crear un profesional')
-          setLoading(false)
-          return
-        }
         payload.documento = form.documento
-        payload.password = form.password
+        if (form.password) payload.password = form.password
       }
 
       if (isAdmin) {
@@ -93,6 +91,12 @@ export function ProfesionalForm({ roles, zonas, profesional, isAdmin = false }: 
         return
       }
 
+      const creado = await res.json().catch(() => null)
+      if (creado?.claveTemporal) {
+        setClaveTemporal(creado.claveTemporal)
+        return
+      }
+
       router.push('/profesionales')
       router.refresh()
     } catch {
@@ -102,11 +106,23 @@ export function ProfesionalForm({ roles, zonas, profesional, isAdmin = false }: 
     }
   }
 
+  if (claveTemporal) {
+    return (
+      <Card className="max-w-xl space-y-4 p-6">
+        <p className="text-sm text-fg">Profesional creado. Entregue esta contraseña temporal; no se vuelve a mostrar.</p>
+        <p className="rounded-md border border-line px-3 py-2 font-mono text-lg text-fg">{claveTemporal}</p>
+        <Link href="/profesionales" className="text-sm text-muted hover:underline">
+          Volver al listado
+        </Link>
+      </Card>
+    )
+  }
+
   return (
     <Card className="max-w-xl p-6">
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <p className="rounded-md bg-danger-50 px-3 py-2 text-sm text-danger-600">{error}</p>
+          <p className="rounded-md bg-error-bg px-3 py-2 text-sm text-error-fg">{error}</p>
         )}
 
         <Field label="Documento" htmlFor="documento" required={!editing}>
@@ -130,29 +146,36 @@ export function ProfesionalForm({ roles, zonas, profesional, isAdmin = false }: 
           />
         </Field>
 
-        <Field label="Correo" htmlFor="correo">
+        <Field label="Correo" htmlFor="correo" required={!editing}>
           <Input
             id="correo"
             type="email"
             value={form.correo}
             onChange={(e) => setForm((f) => ({ ...f, correo: e.target.value }))}
+            required={!editing}
           />
         </Field>
 
-        <Field label="Zona" htmlFor="zona">
-          <Select
-            id="zona"
-            value={form.zona}
-            onChange={(e) => setForm((f) => ({ ...f, zona: e.target.value }))}
-          >
-            <option value="">Sin zona</option>
+        <fieldset>
+          <legend className="mb-1 text-sm font-medium text-muted">Zonas (departamentos)</legend>
+          <div className="grid max-h-56 grid-cols-2 gap-1 overflow-y-auto rounded-md border border-line p-3 text-sm sm:grid-cols-3">
             {zonas.map((z) => (
-              <option key={z.valor} value={z.valor}>
+              <label key={z.valor} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={form.zonas.includes(z.valor)}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      zonas: e.target.checked ? [...f.zonas, z.valor] : f.zonas.filter((v) => v !== z.valor),
+                    }))
+                  }
+                />
                 {z.valor}
-              </option>
+              </label>
             ))}
-          </Select>
-        </Field>
+          </div>
+        </fieldset>
 
         <Field label="Rol" htmlFor="idRol" required>
           <Select
@@ -170,25 +193,26 @@ export function ProfesionalForm({ roles, zonas, profesional, isAdmin = false }: 
           </Select>
         </Field>
 
-        <Field
-          label={editing ? 'Nueva contraseña (dejar en blanco para no cambiar)' : 'Contraseña'}
-          htmlFor="password"
-          required={!editing}
-        >
-          <Input
-            id="password"
-            type="password"
-            value={form.password}
-            onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-            required={!editing}
-          />
-        </Field>
+        {!esPropio && (
+          <Field
+            label={editing ? 'Contraseña temporal nueva (en blanco: no cambiar)' : 'Contraseña temporal (en blanco: se genera una)'}
+            htmlFor="password"
+          >
+            <Input
+              id="password"
+              type="password"
+              autoComplete="new-password"
+              value={form.password}
+              onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
+            />
+          </Field>
+        )}
 
         <div className="flex items-center gap-4 pt-2">
           <Button type="submit" disabled={loading}>
             {loading ? 'Guardando...' : 'Guardar'}
           </Button>
-          <Link href="/profesionales" className="text-sm text-ink-600 hover:underline">
+          <Link href="/profesionales" className="text-sm text-muted hover:underline">
             Cancelar
           </Link>
         </div>

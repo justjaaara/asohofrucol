@@ -3,6 +3,8 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUserFromRequest } from '@/lib/session'
 import { esAdmin } from '@/lib/permisos'
+import { documentoDeRef, ocultarDocumentos } from '@/lib/referencias'
+import { serialize } from '@/lib/serialize'
 import { jsonResponse, errorResponse, unauthorized, forbidden, notFound } from '@/lib/api'
 
 const includeRelations = {
@@ -11,9 +13,11 @@ const includeRelations = {
   profesionalVerificacion: { select: { documento: true, nombre: true } },
 }
 
-function toBigInt(value: unknown): bigint | null {
+function toProfesional(value: unknown): bigint | null {
   if (value === '' || value == null) return null
-  return BigInt(String(value))
+  const documento = documentoDeRef(value)
+  if (!documento) throw new Error('Profesional no válido')
+  return documento
 }
 
 function toInt(value: unknown): number | null {
@@ -76,7 +80,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 
   if (!canAccess(record, user)) return forbidden()
 
-  return jsonResponse(record)
+  return jsonResponse(ocultarDocumentos(serialize(record)))
 }
 
 export async function PUT(request: NextRequest, { params }: RouteContext) {
@@ -97,8 +101,12 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
 
   const body = await request.json()
 
+  for (const campo of ['idProfesionalRecaudador', 'idProfesionalVerificacion']) {
+    if (body[campo] && !documentoDeRef(body[campo])) return errorResponse('Profesional no válido')
+  }
+
   if (!esAdmin(user.rol) && body.idProfesionalVerificacion !== undefined) {
-    const idProfesionalVerificacion = toBigInt(body.idProfesionalVerificacion)
+    const idProfesionalVerificacion = toProfesional(body.idProfesionalVerificacion)
     if (idProfesionalVerificacion !== user.documento) {
       return forbidden('No puede reasignar el registro a otro profesional')
     }
@@ -107,8 +115,8 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   try {
     const scalarData = {
       fechaMaraton: toDate(body.fechaMaraton),
-      idProfesionalRecaudador: toBigInt(body.idProfesionalRecaudador),
-      idProfesionalVerificacion: toBigInt(body.idProfesionalVerificacion),
+      idProfesionalRecaudador: toProfesional(body.idProfesionalRecaudador),
+      idProfesionalVerificacion: toProfesional(body.idProfesionalVerificacion),
       recaudadorIdentificado: body.recaudadorIdentificado || null,
       nit: BigInt(String(body.nit)),
       razonSocial: body.razonSocial || null,
@@ -167,7 +175,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
     })
 
     if (!updated) return notFound()
-    return jsonResponse(updated)
+    return jsonResponse(ocultarDocumentos(serialize(updated)))
   } catch (error) {
     console.error(error)
     return errorResponse('Error al actualizar el registro', 500)

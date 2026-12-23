@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation'
-import { getSession } from '@/lib/session'
+import { getSesion } from '@/lib/session'
 
 export default async function HomePage() {
-  const session = await getSession()
-  if (session?.user) {
+  const session = await getSesion()
+  if (session) {
     redirect('/dashboard')
   }
   redirect('/login')

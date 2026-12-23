@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/session'
 import { esAdmin } from '@/lib/permisos'
+import { ocultarDocumentos, profesionalesActivos } from '@/lib/referencias'
 import { serialize } from '@/lib/serialize'
 import MaratonForm from '@/components/maraton/MaratonForm'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -31,18 +32,14 @@ export default async function EditMaratonPage({ params }: EditMaratonPageProps) 
 
   if (!esAdmin(user.rol) && !isOwner) {
     return (
-      <p className="text-danger-600">
+      <p className="text-error-fg">
         No tiene permiso para editar este registro.
       </p>
     )
   }
 
   const [profesionales, parametricas] = await Promise.all([
-    prisma.profesional.findMany({
-      where: { estado: true },
-      orderBy: { nombre: 'asc' },
-      select: { documento: true, nombre: true },
-    }),
+    profesionalesActivos(),
     prisma.parametrica.findMany({
       where: { tipo: { in: ['SiNo', 'RecaudadorIdentificado'] }, activo: true },
       orderBy: { orden: 'asc' },
@@ -58,8 +55,8 @@ export default async function EditMaratonPage({ params }: EditMaratonPageProps) 
       <PageHeader title="Editar registro de maratón" />
       <MaratonForm
         id={idMaraton}
-        initialData={serialize(record)}
-        profesionales={serialize(profesionales)}
+        initialData={ocultarDocumentos(serialize(record))}
+        profesionales={profesionales}
         siNo={siNo}
         recaudadores={recaudadores}
       />

@@ -3,14 +3,16 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUserFromRequest } from '@/lib/session'
 import { jsonResponse, errorResponse, unauthorized, forbidden } from '@/lib/api'
-import { hashPassword } from '@/lib/auth'
+import { generarClaveTemporal, hashClave, problemaDeClave } from '@/lib/credenciales'
 import { esAdmin } from '@/lib/permisos'
+import { usuarioDesdeCorreo } from '@/lib/usuario'
 
 const profesionalSelect = {
   documento: true,
   nombre: true,
   correo: true,
-  zona: true,
+  usuario: true,
+  zonas: true,
   idRol: true,
   estado: true,
   rol: true,
@@ -54,26 +56,37 @@ export async function POST(request: NextRequest) {
     : null
   const nombre = typeof body.nombre === 'string' ? body.nombre.trim() : ''
   const correo = typeof body.correo === 'string' ? body.correo.trim() || null : null
-  const zona = typeof body.zona === 'string' ? body.zona.trim() || null : null
+  const zonas = Array.isArray(body.zonas) ? body.zonas.filter((z): z is string => typeof z === 'string') : []
   const idRol = typeof body.idRol === 'number' ? body.idRol : Number(body.idRol)
-  const password = typeof body.password === 'string' ? body.password : ''
+  const escrita = typeof body.password === 'string' ? body.password : ''
+  const usuario = usuarioDesdeCorreo(correo)
 
-  if (!documento || !nombre || Number.isNaN(idRol) || !password) {
-    return errorResponse('Documento, nombre, rol y contraseña son obligatorios')
+  if (!documento || !nombre || Number.isNaN(idRol) || !usuario) {
+    return errorResponse('Documento, nombre, correo y rol son obligatorios')
   }
+
+  // Sin contraseña escrita se genera una temporal; en ambos casos se cambia al ingresar.
+  const password = escrita || generarClaveTemporal()
+  const problema = problemaDeClave(password, documento)
+  if (problema) return errorResponse(problema)
 
   const exists = await prisma.profesional.findUnique({ where: { documento } })
   if (exists) {
     return errorResponse('Ya existe un profesional con ese documento', 409)
   }
 
+  if (await prisma.profesional.findUnique({ where: { usuario } })) {
+    return errorResponse(`El usuario ${usuario} ya está en uso`, 409)
+  }
+
   const data: Prisma.ProfesionalCreateInput = {
     documento,
     nombre,
     correo,
-    zona,
+    usuario,
+    zonas,
     rol: { connect: { idRol } },
-    passwordHash: await hashPassword(password),
+    passwordHash: await hashClave(password, { temporal: true }),
     estado: true,
   }
 
@@ -82,5 +95,5 @@ export async function POST(request: NextRequest) {
     select: profesionalSelect,
   })
 
-  return jsonResponse(created, 201)
+  return jsonResponse(escrita ? created : { ...created, claveTemporal: password }, 201)
 }

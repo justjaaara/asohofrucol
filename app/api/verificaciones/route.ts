@@ -2,6 +2,8 @@ import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUserFromRequest } from '@/lib/session'
 import { filtroPorRol, esAdmin } from '@/lib/permisos'
+import { documentoDeRef, ocultarDocumentos } from '@/lib/referencias'
+import { serialize } from '@/lib/serialize'
 import { jsonResponse, errorResponse, unauthorized, forbidden } from '@/lib/api'
 import { Prisma } from '@prisma/client'
 
@@ -27,6 +29,12 @@ function parseBigInt(value: unknown): bigint {
   return BigInt(value as string | number)
 }
 
+function parseProfesional(value: unknown): bigint {
+  const documento = documentoDeRef(value)
+  if (!documento) throw new Error('Profesional no válido')
+  return documento
+}
+
 function buildWhere(searchParams: URLSearchParams): Prisma.VerificacionWhereInput {
   const where: Prisma.VerificacionWhereInput = {}
 
@@ -42,10 +50,8 @@ function buildWhere(searchParams: URLSearchParams): Prisma.VerificacionWhereInpu
   const nit = searchParams.get('nit')
   if (nit && !Number.isNaN(Number(nit))) where.nit = BigInt(nit)
 
-  const profesional = searchParams.get('profesional')
-  if (profesional && !Number.isNaN(Number(profesional))) {
-    where.idProfesionalVerificacion = BigInt(profesional)
-  }
+  const profesional = documentoDeRef(searchParams.get('profesional'))
+  if (profesional) where.idProfesionalVerificacion = profesional
 
   const search = searchParams.get('search')
   if (search) {
@@ -78,7 +84,7 @@ export async function GET(request: NextRequest) {
     prisma.verificacion.count({ where }),
   ])
 
-  return jsonResponse({ items, count })
+  return jsonResponse({ items: ocultarDocumentos(serialize(items)), count })
 }
 
 export async function POST(request: NextRequest) {
@@ -87,6 +93,10 @@ export async function POST(request: NextRequest) {
 
   const body = (await request.json()) as Record<string, unknown>
 
+  for (const campo of ['idProfesionalRecaudador', 'idProfesionalVerificacion']) {
+    if (body[campo] && !documentoDeRef(body[campo])) return errorResponse('Profesional no válido')
+  }
+
   const required: (keyof typeof body)[] = ['idProfesionalRecaudador', 'idProfesionalVerificacion', 'tipoInformacion', 'nit', 'etapa']
   for (const field of required) {
     if (body[field] === undefined || body[field] === null || body[field] === '') {
@@ -94,7 +104,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const idProfesionalVerificacion = parseBigInt(body.idProfesionalVerificacion)
+  const idProfesionalVerificacion = parseProfesional(body.idProfesionalVerificacion)
   if (!esAdmin(user.rol) && idProfesionalVerificacion !== user.documento) {
     return forbidden('Solo puede asignar verificaciones a su propio usuario')
   }
@@ -105,7 +115,7 @@ export async function POST(request: NextRequest) {
     .map((v) => ({ anio: Number(v.anio), marcado: Boolean(v.marcado) }))
 
   const data: Prisma.VerificacionUncheckedCreateInput = {
-    idProfesionalRecaudador: parseBigInt(body.idProfesionalRecaudador),
+    idProfesionalRecaudador: parseProfesional(body.idProfesionalRecaudador),
     idProfesionalVerificacion,
     tipoInformacion: String(body.tipoInformacion),
     zona: body.zona ? String(body.zona) : null,
@@ -143,5 +153,5 @@ export async function POST(request: NextRequest) {
     include,
   })
 
-  return jsonResponse(item, 201)
+  return jsonResponse(ocultarDocumentos(serialize(item)), 201)
 }
