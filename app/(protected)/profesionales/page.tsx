@@ -19,7 +19,8 @@ type Profesional = {
   documento: string
   nombre: string
   correo?: string | null
-  zona?: string | null
+  usuario?: string | null
+  zonas: string[]
   estado: boolean
   idRol: number
   rol: Rol
@@ -78,8 +79,9 @@ export default async function ProfesionalesPage() {
             <tr>
               <th className={th}>Documento</th>
               <th className={th}>Nombre</th>
+              <th className={th}>Usuario</th>
               <th className={th}>Correo</th>
-              <th className={th}>Zona</th>
+              <th className={th}>Zonas</th>
               <th className={th}>Rol</th>
               <th className={th}>Acciones</th>
             </tr>
@@ -89,8 +91,9 @@ export default async function ProfesionalesPage() {
               <tr key={p.documento} className={tr}>
                 <td className={`${td} tabular-nums`}>{p.documento}</td>
                 <td className={`${td} font-medium`}>{p.nombre}</td>
+                <td className={td}>{p.usuario ?? '-'}</td>
                 <td className={td}>{p.correo ?? '-'}</td>
-                <td className={td}>{p.zona ?? '-'}</td>
+                <td className={td}>{p.zonas.join(', ') || '-'}</td>
                 <td className={td}>
                   <Badge tone={p.rol.nombre === 'ADMINISTRADOR' ? 'warning' : 'neutral'}>{p.rol.nombre}</Badge>
                 </td>
@@ -99,7 +102,7 @@ export default async function ProfesionalesPage() {
                     {(admin || p.documento === userDocumento) && (
                       <Link
                         href={`/profesionales/${p.documento}`}
-                        className="font-medium text-forest-700 hover:text-forest-900 hover:underline"
+                        className="font-medium text-brand-hover hover:text-fg hover:underline"
                       >
                         Editar
                       </Link>
@@ -113,7 +116,7 @@ export default async function ProfesionalesPage() {
             ))}
             {(!profesionales || profesionales.length === 0) && (
               <tr>
-                <td colSpan={6}>
+                <td colSpan={7}>
                   <EmptyState message="No hay profesionales activos registrados." />
                 </td>
               </tr>

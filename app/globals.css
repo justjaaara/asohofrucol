@@ -1,120 +1,143 @@
 @import "tailwindcss";
 
+/* Colores y reglas de GUIA_COLORES.md. */
 :root {
-  /* Forzar esquema claro: evita que el navegador aplique modo oscuro
-     automático e invierta colores de fondos/inputs sin control nuestro. */
-  color-scheme: light;
+  --brand: #0C832A;
+  --brand-hover: #0A7024;
+  --on-brand: #FFFFFF;
+  --bg: #F3F6F4;
+  --surface-1: #E8EDE9;
+  --surface-2: #DCE5DE;
+  --surface-3: #D0DCD3;
+  --surface-4: #C5D3C8;
+  --text: #121713;
+  --text-muted: #465D4C;
+  --linea: #D9DDDA;
+  --campo: #FCFDFC;
+  --borde-campo: #5E6E62;
+  --enfoque: #0A55B8;
+  --lima: #75B62B;
+  --acento: #FFAE00;
+  --on-acento: #291800;
+  --violeta: #4F35B6;
+  --ok-fg: #075A1C;
+  --ok-bg: #CDEED6;
+  --aviso-fg: #633303;
+  --aviso-bg: #FFEBB3;
+  --error-fg: #961313;
+  --error-bg: #FCD9D9;
+  --info-fg: #10427F;
+  --info-bg: #D5E6FC;
+  --encabezado: linear-gradient(100deg, #0a6120, #0a4c23);
 
-  /* Verdes — dominante institucional (del recaudo/campo) */
-  --color-forest-950: #0b2e1f;
-  --color-forest-900: #0f3d28;
-  --color-forest-800: #154b32;
-  --color-forest-700: #1d6640;
-  --color-forest-600: #237d4d;
-  --color-forest-500: #2f9960;
-  --color-forest-100: #dbeee1;
-  --color-forest-50: #f0f7f2;
+  /* Series de las gráficas, validadas para daltonismo sobre --campo */
+  --serie-1: #0C832A;
+  --serie-2: #D98E00;
+  --serie-3: #4F35B6;
+  --serie-4: #D6457A;
 
-  /* Oro — acento primario (llamados a la acción, foco) */
-  --color-gold-600: #b6890f;
-  --color-gold-500: #dda520;
-  --color-gold-400: #e8ba3f;
-  --color-gold-100: #faedc4;
-  --color-gold-50: #fdf6e3;
+  color-scheme: light dark;
+}
 
-  /* Terracota — acento semántico (pendiente / atención) */
-  --color-terracotta-600: #b8461f;
-  --color-terracotta-500: #d8602f;
-  --color-terracotta-100: #f9e0d2;
-  --color-terracotta-50: #fdf1e9;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand: #20B646;
+    --brand-hover: #25D050;
+    --on-brand: #0B140D;
+    --bg: #121713;
+    --surface-1: #1A231C;
+    --surface-2: #232F26;
+    --surface-3: #2C3A2F;
+    --surface-4: #354639;
+    --text: #EEF2EF;
+    --text-muted: #A8BDAD;
+    --linea: #3A413B;
+    --campo: #161D18;
+    --borde-campo: #8B9C90;
+    --enfoque: #74B1FB;
+    --lima: #89CE3B;
+    --violeta: #B6A3FF;
+    --ok-fg: #9DE7AF;
+    --ok-bg: #1B3C23;
+    --aviso-fg: #FBD774;
+    --aviso-bg: #3F2D12;
+    --error-fg: #FB9D9D;
+    --error-bg: #431919;
+    --info-fg: #9DC7FB;
+    --info-bg: #1B2E46;
+    --encabezado: linear-gradient(100deg, #12361b, #0f2919);
 
-  /* Oliva — acento secundario (neutral informativo) */
-  --color-olive-600: #83801f;
-  --color-olive-500: #9d9a2c;
-  --color-olive-100: #eeedc9;
-
-  /* Rojo — reservado únicamente para acciones destructivas */
-  --color-danger-600: #b91c1c;
-  --color-danger-500: #dc2626;
-  --color-danger-100: #fee2e2;
-  --color-danger-50: #fef2f2;
-
-  /* Base cálida */
-  --color-cream-50: #fbf8f1;
-  --color-cream-100: #f5efe0;
-  --color-cream-200: #ece2c9;
-  --color-ink-950: #171410;
-  --color-ink-800: #2c2820;
-  --color-ink-600: #55503f;
-  --color-ink-400: #8a836c;
-
-  --background: var(--color-cream-50);
-  --foreground: var(--color-ink-950);
+    --serie-1: #3BB54A;
+    --serie-2: #A86400;
+    --serie-3: #9085E9;
+    --serie-4: #E06090;
+  }
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-bg: var(--bg);
+  --color-card: var(--campo);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-fg: var(--text);
+  --color-muted: var(--text-muted);
+  --color-line: var(--linea);
+  --color-field: var(--borde-campo);
+  --color-focus: var(--enfoque);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-on-brand: var(--on-brand);
+  --color-acento: var(--acento);
+  --color-ok-fg: var(--ok-fg);
+  --color-ok-bg: var(--ok-bg);
+  --color-aviso-fg: var(--aviso-fg);
+  --color-aviso-bg: var(--aviso-bg);
+  --color-error-fg: var(--error-fg);
+  --color-error-bg: var(--error-bg);
+  --color-info-fg: var(--info-fg);
+  --color-info-bg: var(--info-bg);
 
-  --color-forest-950: var(--color-forest-950);
-  --color-forest-900: var(--color-forest-900);
-  --color-forest-800: var(--color-forest-800);
-  --color-forest-700: var(--color-forest-700);
-  --color-forest-600: var(--color-forest-600);
-  --color-forest-500: var(--color-forest-500);
-  --color-forest-100: var(--color-forest-100);
-  --color-forest-50: var(--color-forest-50);
-
-  --color-gold-600: var(--color-gold-600);
-  --color-gold-500: var(--color-gold-500);
-  --color-gold-400: var(--color-gold-400);
-  --color-gold-100: var(--color-gold-100);
-  --color-gold-50: var(--color-gold-50);
-
-  --color-terracotta-600: var(--color-terracotta-600);
-  --color-terracotta-500: var(--color-terracotta-500);
-  --color-terracotta-100: var(--color-terracotta-100);
-  --color-terracotta-50: var(--color-terracotta-50);
-
-  --color-olive-600: var(--color-olive-600);
-  --color-olive-500: var(--color-olive-500);
-  --color-olive-100: var(--color-olive-100);
-
-  --color-danger-600: var(--color-danger-600);
-  --color-danger-500: var(--color-danger-500);
-  --color-danger-100: var(--color-danger-100);
-  --color-danger-50: var(--color-danger-50);
-
-  --color-cream-50: var(--color-cream-50);
-  --color-cream-100: var(--color-cream-100);
-  --color-cream-200: var(--color-cream-200);
-  --color-ink-950: var(--color-ink-950);
-  --color-ink-800: var(--color-ink-800);
-  --color-ink-600: var(--color-ink-600);
-  --color-ink-400: var(--color-ink-400);
-
-  --font-display: var(--font-fraunces);
-  --font-sans: var(--font-public-sans);
+  --font-sans: var(--font-work-sans);
+  --font-display: var(--font-work-sans);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-feature-settings: "tnum" 1;
+  background: var(--bg);
+  color: var(--text);
 }
 
-::selection {
-  background: var(--color-gold-400);
-  color: var(--color-ink-950);
+table {
+  font-family: "Segoe UI", var(--font-work-sans), sans-serif;
+}
+
+/* Campos y desplegables con color propio, para que se lean en modo oscuro. */
+input,
+select,
+textarea,
+option {
+  background-color: var(--campo);
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--enfoque);
+  outline-offset: 2px;
 }
 
 * {
-  scrollbar-color: var(--color-forest-700) transparent;
+  scrollbar-color: var(--borde-campo) transparent;
   scrollbar-width: thin;
 }
 
-.font-display {
-  font-family: var(--font-display);
+.encabezado {
+  background: var(--encabezado);
+  color: #fff;
+}
+
+.franja {
+  height: 5px;
+  background: linear-gradient(90deg, #19a31a 0 30%, #77c324 30% 55%, #ffb000 55% 78%, #8c6dff 78% 100%);
 }
 
 .tabular-nums {

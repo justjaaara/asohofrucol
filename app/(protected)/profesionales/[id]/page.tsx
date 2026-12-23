@@ -12,7 +12,8 @@ const profesionalSelect = {
   documento: true,
   nombre: true,
   correo: true,
-  zona: true,
+  usuario: true,
+  zonas: true,
   idRol: true,
   estado: true,
   rol: true,
@@ -62,7 +63,7 @@ export default async function EditarProfesionalPage({
   return (
     <div className="space-y-6">
       <PageHeader title="Editar profesional" />
-      <ProfesionalForm profesional={serialize(profesional)} roles={roles} zonas={zonas} isAdmin={admin} />
+      <ProfesionalForm profesional={serialize(profesional)} roles={roles} zonas={zonas} isAdmin={admin} esPropio={user.documento.toString() === id} />
     </div>
   )
 }

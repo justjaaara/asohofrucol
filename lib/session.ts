@@ -1,35 +1,53 @@
-import { getServerSession } from 'next-auth/next'
-import { getToken } from 'next-auth/jwt'
+import { getToken, type JWT } from 'next-auth/jwt'
+import { cookies, headers } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { NextRequest } from 'next/server'
-import { authOptions } from './auth'
+import { esTemporal, huellaClave } from './credenciales'
+import { prisma } from './prisma'
 
-export async function getSession() {
-  return getServerSession(authOptions)
+type GetTokenReq = Parameters<typeof getToken>[0]['req']
+
+function leerToken(req: GetTokenReq, nombres: string[]) {
+  // El nombre de la cookie depende del protocolo real, no de NEXTAUTH_URL.
+  const secureCookie = nombres.some((n) => n.startsWith('__Secure-next-auth.session-token'))
+  return getToken({ req, secret: process.env.NEXTAUTH_SECRET, secureCookie })
+}
+
+// El token solo identifica: estado, rol y clave vigentes se leen de la base.
+async function cargarUsuario(token: JWT | null) {
+  if (!token?.documento || !token.huella) return null
+  const p = await prisma.profesional.findUnique({
+    where: { documento: BigInt(token.documento) },
+    include: { rol: true },
+  })
+  if (!p?.estado || !p.passwordHash || huellaClave(p.passwordHash) !== token.huella) return null
+  return {
+    documento: p.documento,
+    idRol: p.idRol,
+    rol: p.rol.nombre,
+    nombre: p.nombre,
+    debeCambiarClave: Boolean(token.debeCambiarClave) || esTemporal(p.passwordHash),
+  }
+}
+
+/** Sesión vigente, aunque tenga pendiente cambiar la clave. */
+export async function getSesion() {
+  const [store, lista] = await Promise.all([cookies(), headers()])
+  const req = { cookies: store, headers: lista } as unknown as GetTokenReq
+  return cargarUsuario(await leerToken(req, store.getAll().map((c) => c.name)))
 }
 
 export async function getCurrentUser() {
-  const session = await getSession()
-  if (!session?.user) return null
-  return {
-    documento: BigInt(session.user.documento),
-    idRol: session.user.idRol,
-    rol: session.user.rol,
-    nombre: session.user.name ?? '',
-  }
+  const user = await getSesion()
+  if (user?.debeCambiarClave) redirect('/cambiar-clave')
+  return user
+}
+
+export async function getSesionFromRequest(req: NextRequest) {
+  return cargarUsuario(await leerToken(req, req.cookies.getAll().map((c) => c.name)))
 }
 
 export async function getCurrentUserFromRequest(req: NextRequest) {
-  // Mismo problema que en proxy.ts: sin secureCookie explícito, getToken()
-  // decide el nombre de la cookie según NEXTAUTH_URL, y si esa variable no
-  // coincide con el protocolo real, no encuentra la cookie y devuelve null
-  // en silencio. Usamos el protocolo real de la petición.
-  const secureCookie = req.nextUrl.protocol === 'https:'
-  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET, secureCookie })
-  if (!token?.documento) return null
-  return {
-    documento: BigInt(token.documento as string),
-    idRol: token.idRol as number,
-    rol: token.rol as string,
-    nombre: token.name as string,
-  }
+  const user = await getSesionFromRequest(req)
+  return user && !user.debeCambiarClave ? user : null
 }

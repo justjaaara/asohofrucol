@@ -5,6 +5,8 @@ declare module 'next-auth' {
     documento: string
     idRol: number
     rol: string
+    huella?: string
+    debeCambiarClave?: boolean
   }
 
   interface Session {
@@ -17,5 +19,7 @@ declare module 'next-auth/jwt' {
     documento?: string
     idRol?: number
     rol?: string
+    huella?: string
+    debeCambiarClave?: boolean
   }
 }

@@ -18,7 +18,9 @@ model Profesional {
   documento BigInt  @id
   nombre    String
   correo    String?
-  zona      String?
+  usuario   String?  @unique
+  zona      String?  // obsoleto: reemplazado por zonas
+  zonas     String[] @default([])
 
   idRol        Int
   rol          Rol       @relation(fields: [idRol], references: [idRol], onUpdate: NoAction, onDelete: NoAction)

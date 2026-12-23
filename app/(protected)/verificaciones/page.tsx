@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/session'
+import { documentoDeRef, profesionalesActivos } from '@/lib/referencias'
 import { filtroPorRol } from '@/lib/permisos'
 import Link from 'next/link'
 import { DeleteButton } from '@/components/verificaciones/DeleteButton'
@@ -23,9 +24,8 @@ function buildWhere(searchParams: { [key: string]: string | undefined }): Prisma
   if (searchParams.nit && !Number.isNaN(Number(searchParams.nit))) {
     where.nit = BigInt(searchParams.nit)
   }
-  if (searchParams.profesional && !Number.isNaN(Number(searchParams.profesional))) {
-    where.idProfesionalVerificacion = BigInt(searchParams.profesional)
-  }
+  const verificador = documentoDeRef(searchParams.profesional)
+  if (verificador) where.idProfesionalVerificacion = verificador
   if (searchParams.search) {
     const search = searchParams.search
     const orConditions: Prisma.VerificacionWhereInput[] = [
@@ -46,7 +46,7 @@ async function getFilterOptions() {
     prisma.parametrica.findMany({ where: { tipo: 'Etapa', activo: true }, orderBy: { orden: 'asc' }, select: { valor: true } }),
     prisma.parametrica.findMany({ where: { tipo: 'Zona', activo: true }, orderBy: { orden: 'asc' }, select: { valor: true } }),
     prisma.parametrica.findMany({ where: { tipo: 'EstadoActual', activo: true }, orderBy: { orden: 'asc' }, select: { valor: true } }),
-    prisma.profesional.findMany({ where: { estado: true }, orderBy: { nombre: 'asc' }, select: { documento: true, nombre: true } }),
+    profesionalesActivos(),
   ])
 
   return { etapas, zonas, estados, profesionales }
@@ -135,7 +135,7 @@ export default async function VerificacionesPage({
             <Select id="profesional" name="profesional" defaultValue={params.profesional ?? ''}>
               <option value="">Todos</option>
               {options.profesionales.map((p) => (
-                <option key={p.documento.toString()} value={p.documento.toString()}>
+                <option key={p.id} value={p.id}>
                   {p.nombre}
                 </option>
               ))}
@@ -178,7 +178,7 @@ export default async function VerificacionesPage({
             ) : (
               items.map((item) => (
                 <tr key={item.idVerificacion} className={tr}>
-                  <td className={`${td} tabular-nums text-ink-400`}>{item.idVerificacion}</td>
+                  <td className={`${td} tabular-nums text-muted`}>{item.idVerificacion}</td>
                   <td className={`${td} tabular-nums font-medium`}>{item.nit.toString()}</td>
                   <td className={td}>{item.razonSocial ?? '-'}</td>
                   <td className={td}>
@@ -189,7 +189,7 @@ export default async function VerificacionesPage({
                   </td>
                   <td className={td}>{item.profesionalVerificacion?.nombre ?? '-'}</td>
                   <td className={td}>{item.profesionalRecaudador?.nombre ?? '-'}</td>
-                  <td className={`${td} text-xs text-ink-600`}>
+                  <td className={`${td} text-xs text-muted`}>
                     {item.vigencias.length === 0
                       ? '-'
                       : item.vigencias.map((v) => `${v.anio}${v.marcado ? '✓' : ''}`).join(', ')}
@@ -199,7 +199,7 @@ export default async function VerificacionesPage({
                   </td>
                   <td className={td}>
                     <div className="flex gap-3">
-                      <Link href={`/verificaciones/${item.idVerificacion}`} className="font-medium text-forest-700 hover:text-forest-900 hover:underline">
+                      <Link href={`/verificaciones/${item.idVerificacion}`} className="font-medium text-brand-hover hover:text-fg hover:underline">
                         Editar
                       </Link>
                       <DeleteButton id={item.idVerificacion} />

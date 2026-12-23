@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button'
 
 type ParametricaItem = { id: number; tipo: string; valor: string; orden: number }
 
-type ProfesionalItem = { documento: string; nombre: string; correo?: string | null; zona?: string | null }
+type ProfesionalItem = { id: string; nombre: string }
 
 type VigenciaInput = {
   idVigencia?: number
@@ -271,7 +271,7 @@ export function VerificacionForm({
             >
               <option value="">Seleccione...</option>
               {profesionales.map((p) => (
-                <option key={p.documento} value={p.documento}>
+                <option key={p.id} value={p.id}>
                   {p.nombre}
                 </option>
               ))}
@@ -287,7 +287,7 @@ export function VerificacionForm({
             >
               <option value="">Seleccione...</option>
               {profesionales.map((p) => (
-                <option key={p.documento} value={p.documento}>
+                <option key={p.id} value={p.id}>
                   {p.nombre}
                 </option>
               ))}
@@ -329,10 +329,10 @@ export function VerificacionForm({
           {renderInput('Digitación', 'digitacion')}
         </FormSection>
 
-        <div className="border-t border-cream-200 pt-6">
+        <div className="border-t border-line pt-6">
           <div className="mb-4">
-            <h2 className="font-display text-lg font-medium text-forest-900">Observaciones</h2>
-            <p className="mt-0.5 text-xs text-ink-600">Notas de gestión y requerimientos</p>
+            <h2 className="font-display text-lg font-medium text-fg">Observaciones</h2>
+            <p className="mt-0.5 text-xs text-muted">Notas de gestión y requerimientos</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {renderTextarea('Información completa', 'informacionCompleta')}
@@ -344,9 +344,9 @@ export function VerificacionForm({
           </div>
         </div>
 
-        <div className="border-t border-cream-200 pt-6">
-          <h2 className="font-display text-lg font-medium text-forest-900">Vigencias</h2>
-          <p className="mt-0.5 text-xs text-ink-600">Años a cargo de este recaudador</p>
+        <div className="border-t border-line pt-6">
+          <h2 className="font-display text-lg font-medium text-fg">Vigencias</h2>
+          <p className="mt-0.5 text-xs text-muted">Años a cargo de este recaudador</p>
 
           <div className="mt-4 flex gap-2">
             <Input
@@ -362,7 +362,7 @@ export function VerificacionForm({
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             {form.vigencias.length === 0 ? (
-              <span className="text-sm text-ink-400">Sin vigencias registradas</span>
+              <span className="text-sm text-muted">Sin vigencias registradas</span>
             ) : (
               form.vigencias
                 .sort((a, b) => a.anio - b.anio)
@@ -370,20 +370,20 @@ export function VerificacionForm({
                   <label
                     key={v.anio}
                     className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors ${
-                      v.marcado ? 'border-forest-600 bg-forest-50 text-forest-800' : 'border-cream-200 bg-white text-ink-600'
+                      v.marcado ? 'border-focus bg-surface-1 text-brand-hover' : 'border-line bg-card text-muted'
                     }`}
                   >
                     <input
                       type="checkbox"
                       checked={v.marcado}
                       onChange={() => toggleMarcado(v.anio)}
-                      className="accent-forest-700"
+                      className="accent-brand"
                     />
                     <span className="tabular-nums font-medium">{v.anio}</span>
                     <button
                       type="button"
                       onClick={() => removeVigencia(v.anio)}
-                      className="text-terracotta-600 hover:text-terracotta-500"
+                      className="text-error-fg hover:text-error-fg"
                       aria-label={`Quitar vigencia ${v.anio}`}
                     >
                       ×
@@ -394,7 +394,7 @@ export function VerificacionForm({
           </div>
         </div>
 
-        <div className="flex items-center gap-3 border-t border-cream-200 pt-6">
+        <div className="flex items-center gap-3 border-t border-line pt-6">
           <Button type="submit" disabled={loading}>
             {loading ? 'Guardando...' : submitLabel}
           </Button>

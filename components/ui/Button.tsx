@@ -4,15 +4,15 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 type Size = 'sm' | 'md'
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-cream-50'
+  'inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-bg'
 
 const variants: Record<Variant, string> = {
   primary:
-    'bg-gold-500 text-ink-950 hover:bg-gold-400 focus-visible:ring-gold-600 shadow-sm',
+    'bg-brand text-on-brand hover:bg-brand-hover focus-visible:ring-focus shadow-sm',
   secondary:
-    'border border-forest-800/30 bg-white text-forest-900 hover:bg-forest-50 focus-visible:ring-forest-700',
-  ghost: 'text-ink-600 hover:bg-cream-200 focus-visible:ring-ink-400',
-  danger: 'text-danger-600 hover:bg-danger-50 focus-visible:ring-danger-500',
+    'border border-field bg-card text-fg hover:bg-surface-1 focus-visible:ring-focus',
+  ghost: 'text-muted hover:bg-surface-3 focus-visible:ring-focus',
+  danger: 'text-error-fg hover:bg-error-bg focus-visible:ring-focus',
 }
 
 const sizes: Record<Size, string> = {

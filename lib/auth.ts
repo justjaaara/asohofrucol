@@ -1,23 +1,24 @@
-import { compare, hash } from 'bcryptjs'
 import { NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
+import { esTemporal, huellaClave, problemaDeClave, verificarClave } from './credenciales'
 import { prisma } from './prisma'
+import { usuarioDesdeCorreo } from './usuario'
 
 export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
       name: 'Credentials',
       credentials: {
-        documento: { label: 'Documento', type: 'text' },
+        usuario: { label: 'Usuario', type: 'text' },
         password: { label: 'Contraseña', type: 'password' },
       },
       async authorize(credentials) {
-        if (!credentials?.documento || !credentials?.password) return null
-
-        const documento = BigInt(credentials.documento)
+        // Se acepta también el correo completo: solo cuenta lo anterior a la arroba.
+        const usuario = usuarioDesdeCorreo(credentials?.usuario)
+        if (!usuario || !credentials?.password) return null
 
         const profesional = await prisma.profesional.findUnique({
-          where: { documento },
+          where: { usuario },
           include: { rol: true },
         })
 
@@ -25,7 +26,7 @@ export const authOptions: NextAuthOptions = {
           return null
         }
 
-        const valid = await compare(credentials.password, profesional.passwordHash)
+        const valid = await verificarClave(credentials.password, profesional.passwordHash)
         if (!valid) return null
 
         return {
@@ -35,6 +36,10 @@ export const authOptions: NextAuthOptions = {
           email: profesional.correo ?? '',
           idRol: profesional.idRol,
           rol: profesional.rol.nombre,
+          huella: huellaClave(profesional.passwordHash),
+          debeCambiarClave:
+            esTemporal(profesional.passwordHash) ||
+            problemaDeClave(credentials.password, profesional.documento) !== null,
         }
       },
     }),
@@ -48,6 +53,8 @@ export const authOptions: NextAuthOptions = {
         token.documento = user.documento
         token.idRol = user.idRol
         token.rol = user.rol
+        token.huella = user.huella
+        token.debeCambiarClave = user.debeCambiarClave
       }
       return token
     },
@@ -63,8 +70,4 @@ export const authOptions: NextAuthOptions = {
   pages: {
     signIn: '/login',
   },
-}
-
-export async function hashPassword(password: string) {
-  return hash(password, 10)
 }

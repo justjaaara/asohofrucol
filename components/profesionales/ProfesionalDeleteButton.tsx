@@ -21,7 +21,7 @@ export function ProfesionalDeleteButton({ id }: { id: string }) {
   return (
     <button
       onClick={handleDelete}
-      className="text-sm font-medium text-danger-600 hover:underline"
+      className="text-sm font-medium text-error-fg hover:underline"
     >
       Desactivar
     </button>

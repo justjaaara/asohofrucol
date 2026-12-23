@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/session'
 import { filtroPorRol } from '@/lib/permisos'
+import { documentoDeRef, profesionalesActivos } from '@/lib/referencias'
 import { serialize } from '@/lib/serialize'
 import { DeleteButton } from '@/components/maraton/DeleteButton'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -62,11 +63,8 @@ function buildWhere(
 
   const verificador = getFirst(params.idProfesionalVerificacion)
   if (verificador) {
-    try {
-      where.idProfesionalVerificacion = BigInt(verificador)
-    } catch {
-      // ignore
-    }
+    const documento = documentoDeRef(verificador)
+    if (documento) where.idProfesionalVerificacion = documento
   }
 
   const fechaDesde = getFirst(params.fechaDesde)
@@ -101,11 +99,7 @@ export default async function MaratonPage({ searchParams }: SearchParams) {
       skip: 0,
     }),
     prisma.maraton.count({ where: whereWithRol }),
-    prisma.profesional.findMany({
-      where: { estado: true },
-      orderBy: { nombre: 'asc' },
-      select: { documento: true, nombre: true },
-    }),
+    profesionalesActivos(),
     prisma.parametrica.findMany({
       where: { tipo: { in: ['SiNo', 'RecaudadorIdentificado'] }, activo: true },
       orderBy: { orden: 'asc' },
@@ -117,7 +111,6 @@ export default async function MaratonPage({ searchParams }: SearchParams) {
   const recaudadores = parametricas.filter((p) => p.tipo === 'RecaudadorIdentificado')
 
   const records = serialize(data)
-  const professionals = serialize(profesionales)
 
   return (
     <div className="space-y-6">
@@ -144,8 +137,8 @@ export default async function MaratonPage({ searchParams }: SearchParams) {
               defaultValue={getFirst(params.idProfesionalVerificacion) ?? ''}
             >
               <option value="">Todos</option>
-              {professionals.map((p) => (
-                <option key={p.documento} value={p.documento}>
+              {profesionales.map((p) => (
+                <option key={p.id} value={p.id}>
                   {p.nombre}
                 </option>
               ))}
@@ -225,7 +218,7 @@ export default async function MaratonPage({ searchParams }: SearchParams) {
           <tbody>
             {records.map((item) => (
               <tr key={item.idMaraton} className={tr}>
-                <td className={`${td} tabular-nums text-ink-400`}>{item.idMaraton}</td>
+                <td className={`${td} tabular-nums text-muted`}>{item.idMaraton}</td>
                 <td className={`${td} tabular-nums`}>
                   {item.fechaMaraton
                     ? new Date(item.fechaMaraton).toLocaleDateString('es-CO')
@@ -237,14 +230,14 @@ export default async function MaratonPage({ searchParams }: SearchParams) {
                 <td className={td}>
                   {item.culminado ? <Badge tone={siNoBadgeTone(item.culminado)}>{item.culminado}</Badge> : '-'}
                 </td>
-                <td className={`${td} text-xs text-ink-600`}>
+                <td className={`${td} text-xs text-muted`}>
                   {item.vigencias?.map((v) => v.anio).join(', ') || '-'}
                 </td>
                 <td className={td}>
                   <div className="flex items-center gap-3">
                     <Link
                       href={`/maraton/${item.idMaraton}`}
-                      className="font-medium text-forest-700 hover:text-forest-900 hover:underline"
+                      className="font-medium text-brand-hover hover:text-fg hover:underline"
                     >
                       Editar
                     </Link>

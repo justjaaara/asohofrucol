@@ -3,6 +3,8 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUserFromRequest } from '@/lib/session'
 import { filtroPorRol, esAdmin } from '@/lib/permisos'
+import { documentoDeRef, ocultarDocumentos } from '@/lib/referencias'
+import { serialize } from '@/lib/serialize'
 import { jsonResponse, errorResponse, unauthorized, forbidden } from '@/lib/api'
 
 const includeRelations = {
@@ -10,9 +12,11 @@ const includeRelations = {
   profesionalVerificacion: { select: { documento: true, nombre: true } },
 }
 
-function toBigInt(value: unknown): bigint | null {
+function toProfesional(value: unknown): bigint | null {
   if (value === '' || value == null) return null
-  return BigInt(String(value))
+  const documento = documentoDeRef(value)
+  if (!documento) throw new Error('Profesional no válido')
+  return documento
 }
 
 function toInt(value: unknown): number | null {
@@ -81,11 +85,8 @@ function buildWhere(searchParams: URLSearchParams) {
 
   const verificador = searchParams.get('idProfesionalVerificacion')
   if (verificador) {
-    try {
-      where.idProfesionalVerificacion = BigInt(verificador)
-    } catch {
-      // ignorar
-    }
+    const documento = documentoDeRef(verificador)
+    if (documento) where.idProfesionalVerificacion = documento
   }
 
   const fechaDesde = searchParams.get('fechaDesde')
@@ -122,7 +123,7 @@ export async function GET(request: NextRequest) {
     prisma.maraton.count({ where: whereWithRol }),
   ])
 
-  return jsonResponse({ data, total })
+  return jsonResponse({ data: ocultarDocumentos(serialize(data)), total })
 }
 
 export async function POST(request: NextRequest) {
@@ -131,11 +132,15 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json()
 
+  for (const campo of ['idProfesionalVerificacion']) {
+    if (body[campo] && !documentoDeRef(body[campo])) return errorResponse('Profesional no válido')
+  }
+
   if (!body.nit) {
     return errorResponse('El NIT es obligatorio')
   }
 
-  const idProfesionalVerificacion = toBigInt(body.idProfesionalVerificacion)
+  const idProfesionalVerificacion = toProfesional(body.idProfesionalVerificacion)
   if (!esAdmin(user.rol) && idProfesionalVerificacion !== user.documento) {
     return forbidden('Solo puede asignar registros de maratón a su propio usuario')
   }
@@ -143,7 +148,7 @@ export async function POST(request: NextRequest) {
   try {
     const data = {
       fechaMaraton: toDate(body.fechaMaraton),
-      idProfesionalVerificacion: toBigInt(body.idProfesionalVerificacion),
+      idProfesionalVerificacion: toProfesional(body.idProfesionalVerificacion),
       recaudadorIdentificado: body.recaudadorIdentificado || null,
       nit: BigInt(String(body.nit)),
       razonSocial: body.razonSocial || null,
@@ -167,7 +172,7 @@ export async function POST(request: NextRequest) {
       include: includeRelations,
     })
 
-    return jsonResponse(created, 201)
+    return jsonResponse(ocultarDocumentos(serialize(created)), 201)
   } catch (error) {
     console.error(error)
     return errorResponse('Error al crear el registro', 500)

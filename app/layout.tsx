@@ -1,26 +1,16 @@
-import type { Metadata, Viewport } from "next";
-import { Fraunces, Public_Sans } from "next/font/google";
+import type { Metadata } from "next";
+import { Work_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  axes: ["opsz", "SOFT"],
-});
-
-const publicSans = Public_Sans({
-  variable: "--font-public-sans",
+const workSans = Work_Sans({
+  variable: "--font-work-sans",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "ASOHOFRUCOL - Verificaciones Contables",
+  title: "Análisis de Matrices · Asohofrucol",
   description: "Sistema de gestión de verificaciones contables",
-};
-
-export const viewport: Viewport = {
-  colorScheme: "light",
 };
 
 export default function RootLayout({
@@ -31,9 +21,9 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${fraunces.variable} ${publicSans.variable} h-full antialiased`}
+      className={`${workSans.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-cream-50 font-sans text-ink-950">
+      <body className="min-h-full flex flex-col bg-bg font-sans text-fg">
         <Providers>{children}</Providers>
       </body>
     </html>

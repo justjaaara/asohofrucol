@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/session'
-import { serialize } from '@/lib/serialize'
+import { profesionalesActivos } from '@/lib/referencias'
 import MaratonForm from '@/components/maraton/MaratonForm'
 import { PageHeader } from '@/components/ui/PageHeader'
 
@@ -10,11 +10,7 @@ export default async function NuevoMaratonPage() {
   if (!user) redirect('/login')
 
   const [profesionales, parametricas] = await Promise.all([
-    prisma.profesional.findMany({
-      where: { estado: true },
-      orderBy: { nombre: 'asc' },
-      select: { documento: true, nombre: true },
-    }),
+    profesionalesActivos(),
     prisma.parametrica.findMany({
       where: { tipo: { in: ['SiNo', 'RecaudadorIdentificado'] }, activo: true },
       orderBy: { orden: 'asc' },
@@ -29,7 +25,7 @@ export default async function NuevoMaratonPage() {
     <div className="space-y-6">
       <PageHeader title="Nuevo registro de maratón" description="Registre un nuevo caso para la jornada de verificación" />
       <MaratonForm
-        profesionales={serialize(profesionales)}
+        profesionales={profesionales}
         siNo={siNo}
         recaudadores={recaudadores}
       />

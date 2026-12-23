@@ -112,12 +112,12 @@ export function ParametricasManager({
   return (
     <div className="space-y-6">
       {message && (
-        <div className="rounded-md bg-danger-50 p-3 text-sm text-danger-600">{message}</div>
+        <div className="rounded-md bg-error-bg p-3 text-sm text-error-fg">{message}</div>
       )}
 
       <Card className="p-5">
         <form onSubmit={handleSubmit} className="space-y-4">
-          <h2 className="font-display text-lg font-medium text-forest-900">
+          <h2 className="font-display text-lg font-medium text-fg">
             {editing ? 'Editar valor' : 'Agregar valor'}
           </h2>
 
@@ -168,7 +168,7 @@ export function ParametricasManager({
               type="checkbox"
               checked={form.activo}
               onChange={(e) => setForm({ ...form, activo: e.target.checked })}
-              className="accent-forest-700"
+              className="accent-brand"
             />
             Activo
           </CheckboxLabel>
@@ -189,16 +189,16 @@ export function ParametricasManager({
       <div className="grid gap-4 sm:grid-cols-2">
         {tipos.map((tipo) => (
           <Card key={tipo} className="p-5">
-            <h2 className="mb-3 font-display text-base font-medium text-forest-900">{tipo}</h2>
-            <ul className="divide-y divide-cream-100">
+            <h2 className="mb-3 font-display text-base font-medium text-fg">{tipo}</h2>
+            <ul className="divide-y divide-line">
               {grouped[tipo].map((p) => (
                 <li
                   key={p.id}
                   className={`flex items-center justify-between py-2 ${p.activo ? '' : 'opacity-50'}`}
                 >
                   <div className="text-sm">
-                    <span className="font-medium text-ink-950">{p.valor}</span>
-                    <span className="ml-2 text-xs text-ink-400">(orden: {p.orden})</span>
+                    <span className="font-medium text-fg">{p.valor}</span>
+                    <span className="ml-2 text-xs text-muted">(orden: {p.orden})</span>
                     {!p.activo && (
                       <span className="ml-2">
                         <Badge tone="danger">Inactivo</Badge>
@@ -208,7 +208,7 @@ export function ParametricasManager({
                   <div className="flex gap-1">
                     <button
                       onClick={() => startEdit(p)}
-                      className="rounded-md px-2 py-1 text-xs font-medium text-ink-600 hover:bg-cream-100"
+                      className="rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-surface-1"
                     >
                       Editar
                     </button>
@@ -216,8 +216,8 @@ export function ParametricasManager({
                       onClick={() => toggleActivo(p)}
                       className={`rounded-md px-2 py-1 text-xs font-medium ${
                         p.activo
-                          ? 'text-danger-600 hover:bg-danger-50'
-                          : 'text-forest-700 hover:bg-forest-50'
+                          ? 'text-error-fg hover:bg-error-bg'
+                          : 'text-brand-hover hover:bg-surface-1'
                       }`}
                     >
                       {p.activo ? 'Desactivar' : 'Activar'}

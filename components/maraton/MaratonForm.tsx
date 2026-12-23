@@ -8,7 +8,7 @@ import { Field, Input, Select, Textarea } from '@/components/ui/Field'
 import { Button } from '@/components/ui/Button'
 
 interface Profesional {
-  documento: string
+  id: string
   nombre: string
 }
 
@@ -177,7 +177,7 @@ export default function MaratonForm({
   return (
     <Card className="p-6">
       <form onSubmit={handleSubmit} className="space-y-8">
-        {error && <p className="rounded-md bg-danger-50 px-3 py-2 text-sm text-danger-600">{error}</p>}
+        {error && <p className="rounded-md bg-error-bg px-3 py-2 text-sm text-error-fg">{error}</p>}
 
         <FormSection title="Identificación del caso" description="Fecha de jornada y profesional a cargo">
           <Field label="Fecha maratón" htmlFor="fechaMaraton">
@@ -188,7 +188,7 @@ export default function MaratonForm({
             <Select id="idProfesionalVerificacion" name="idProfesionalVerificacion" value={form.idProfesionalVerificacion} onChange={handleChange}>
               <option value="">Seleccione...</option>
               {profesionales.map((p) => (
-                <option key={p.documento} value={p.documento}>
+                <option key={p.id} value={p.id}>
                   {p.nombre}
                 </option>
               ))}
@@ -271,9 +271,9 @@ export default function MaratonForm({
           </Field>
         </FormSection>
 
-        <div className="border-t border-cream-200 pt-6">
+        <div className="border-t border-line pt-6">
           <div className="mb-4">
-            <h2 className="font-display text-lg font-medium text-forest-900">Observaciones</h2>
+            <h2 className="font-display text-lg font-medium text-fg">Observaciones</h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Observación culminación" htmlFor="observacionCulminacion">
@@ -285,8 +285,8 @@ export default function MaratonForm({
           </div>
         </div>
 
-        <div className="border-t border-cream-200 pt-6">
-          <h2 className="font-display text-lg font-medium text-forest-900">Vigencias</h2>
+        <div className="border-t border-line pt-6">
+          <h2 className="font-display text-lg font-medium text-fg">Vigencias</h2>
           <div className="mt-4 space-y-2">
             {vigencias.map((v, i) => (
               <div key={i} className="flex items-center gap-3">
@@ -297,19 +297,19 @@ export default function MaratonForm({
                   className="w-32"
                   placeholder="Año"
                 />
-                <label className="flex items-center gap-2 text-sm text-ink-800">
+                <label className="flex items-center gap-2 text-sm text-fg">
                   <input
                     type="checkbox"
                     checked={v.marcado}
                     onChange={(e) => updateVigencia(i, { marcado: e.target.checked })}
-                    className="accent-forest-700"
+                    className="accent-brand"
                   />
                   Marcado
                 </label>
                 <button
                   type="button"
                   onClick={() => removeVigencia(i)}
-                  className="text-sm font-medium text-terracotta-600 hover:underline"
+                  className="text-sm font-medium text-error-fg hover:underline"
                 >
                   Eliminar
                 </button>
@@ -321,7 +321,7 @@ export default function MaratonForm({
           </Button>
         </div>
 
-        <div className="flex items-center gap-3 border-t border-cream-200 pt-6">
+        <div className="flex items-center gap-3 border-t border-line pt-6">
           <Button type="submit" disabled={loading}>
             {loading ? 'Guardando...' : isEdit ? 'Actualizar' : 'Crear'}
           </Button>

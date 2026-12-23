@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/session'
 import { esAdmin } from '@/lib/permisos'
 import { VerificacionForm } from '@/components/verificaciones/VerificacionForm'
+import { documentoDeRef, ocultarDocumentos, profesionalesActivos } from '@/lib/referencias'
 import { serialize } from '@/lib/serialize'
 import { PageHeader } from '@/components/ui/PageHeader'
 
@@ -29,17 +30,13 @@ async function getData(id: number) {
       orderBy: { orden: 'asc' },
       select: { id: true, tipo: true, valor: true, orden: true },
     }),
-    prisma.profesional.findMany({
-      where: { estado: true },
-      orderBy: { nombre: 'asc' },
-      select: { documento: true, nombre: true, correo: true, zona: true },
-    }),
+    profesionalesActivos(),
   ])
 
   return {
-    item: serialize(item),
+    item: ocultarDocumentos(serialize(item)),
     parametricas: serialize(parametricas),
-    profesionales: serialize(profesionales),
+    profesionales,
   }
 }
 
@@ -58,7 +55,7 @@ export default async function EditarVerificacionPage({
   const data = await getData(idVerificacion)
   if (!data) notFound()
 
-  if (!esAdmin(user.rol) && BigInt(data.item.idProfesionalVerificacion) !== user.documento) {
+  if (!esAdmin(user.rol) && documentoDeRef(data.item.idProfesionalVerificacion) !== user.documento) {
     redirect('/verificaciones')
   }
 

@@ -1,93 +1,177 @@
-import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/session'
-import { filtroPorRol, esAdmin } from '@/lib/permisos'
-import Link from 'next/link'
-import { Card } from '@/components/ui/Card'
+import { esAdmin } from '@/lib/permisos'
+import { ETAPAS, NOMBRES_MES, anio, mes, trimestre, unicos, contar, leerMatriz, leerMaraton } from '@/lib/analitica'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { Filtros } from '@/components/graficas/Filtros'
+import { Indicador } from '@/components/graficas/Indicador'
+import { Grafica } from '@/components/graficas/Grafica'
+import { Cruce } from '@/components/graficas/CruceProfesionales'
+import { tableWrap, theadRow, th, tr, td } from '@/components/ui/table'
 
-export default async function DashboardPage() {
-  const user = await getCurrentUser()
-  if (!user) return null
+export const dynamic = 'force-dynamic'
 
-  const whereVerificaciones = filtroPorRol({}, user)
-  const whereMaraton = filtroPorRol({}, user)
-
-  const [verificaciones, maraton, profesionales] = await Promise.all([
-    prisma.verificacion.count({ where: whereVerificaciones }),
-    prisma.maraton.count({ where: whereMaraton }),
-    esAdmin(user.rol) ? prisma.profesional.count({ where: { estado: true } }) : Promise.resolve(null),
-  ])
-
-  return (
-    <div className="space-y-8">
-      <div>
-        <p className="text-sm font-medium text-terracotta-600">Bienvenido de nuevo</p>
-        <h1 className="font-display text-3xl font-medium text-forest-950">{user.nombre}</h1>
-        <p className="mt-1 text-sm text-ink-600">
-          {esAdmin(user.rol) ? 'Acceso administrador · visibilidad total' : 'Casos asignados a su cargo'}
-        </p>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <DashboardCard
-          href="/verificaciones"
-          kicker="En trámite"
-          title="Verificaciones"
-          value={verificaciones}
-          hint="Casos contables activos"
-          accent="gold"
-        />
-        <DashboardCard
-          href="/maraton"
-          kicker="Jornadas"
-          title="Maratón"
-          value={maraton}
-          hint="Registros de verificación"
-          accent="terracotta"
-        />
-        {profesionales !== null && (
-          <DashboardCard
-            href="/profesionales"
-            kicker="Equipo"
-            title="Profesionales activos"
-            value={profesionales}
-            hint="Usuarios con acceso al sistema"
-            accent="forest"
-          />
-        )}
-      </div>
-    </div>
-  )
+const pesos = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })
+const NOMBRE_ETAPA: Record<string, string> = {
+  VERIFICACIONES: 'Verificaciones',
+  'CULMINADOS Y TRASLADO AI': 'Culminados y traslado AI',
+  'INACTIVACIÓN-CONCURSAL': 'Inactivación-concursal',
+  DESISTIMIENTO: 'Desistimiento',
 }
 
-function DashboardCard({
-  href,
-  kicker,
-  title,
-  value,
-  hint,
-  accent,
-}: {
-  href: string
-  kicker: string
-  title: string
-  value: number
-  hint: string
-  accent: 'gold' | 'terracotta' | 'forest'
-}) {
-  const accent2 = {
-    gold: { border: 'border-l-gold-500', kicker: 'text-gold-600' },
-    terracotta: { border: 'border-l-terracotta-500', kicker: 'text-terracotta-600' },
-    forest: { border: 'border-l-forest-600', kicker: 'text-forest-700' },
-  }[accent]
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const user = await getCurrentUser()
+  if (!user) return null
+  const p = await searchParams
+  const admin = esAdmin(user.rol)
+  // Filtros propios de la sección Prof. N1: solo aplican para administradores.
+  const culminacion = (fecha: Date | null, valor: (f: Date | null) => string) => (fecha ? valor(fecha) : 'Activos')
+
+  const [matriz, maraton] = await Promise.all([leerMatriz(user), leerMaraton(user)])
+
+  const filas = matriz.filter(
+    (f) =>
+      (!p.profesional || f.verificador === p.profesional) &&
+      (!p.anio || anio(f.asignacion) === p.anio) &&
+      (!p.trimestre || trimestre(f.asignacion) === p.trimestre) &&
+      (!p.mes || mes(f.asignacion) === p.mes) &&
+      (!p.edad || f.edad === p.edad) &&
+      (!admin || !p.etapa || f.etapa === p.etapa) &&
+      (!admin || !p.anioCulminacion || culminacion(f.culminacion, anio) === p.anioCulminacion) &&
+      (!admin || !p.trimestreCulminacion || culminacion(f.culminacion, trimestre) === p.trimestreCulminacion),
+  )
+  const jornadas = maraton.filter(
+    (m) =>
+      (!p.profesional || m.profesional === p.profesional) &&
+      (!p.anio || anio(m.fecha) === p.anio) &&
+      (!p.trimestre || trimestre(m.fecha) === p.trimestre) &&
+      (!p.mes || mes(m.fecha) === p.mes),
+  )
+
+  const filtros = [
+    { nombre: 'profesional', etiqueta: 'Profesional', opciones: unicos([...matriz.map((f) => f.verificador), ...maraton.map((m) => m.profesional)]) },
+    { nombre: 'anio', etiqueta: 'Año asignación', opciones: unicos([...matriz.map((f) => anio(f.asignacion)), ...maraton.map((m) => anio(m.fecha))]) },
+    { nombre: 'trimestre', etiqueta: 'Trimestre', opciones: unicos(matriz.map((f) => trimestre(f.asignacion))) },
+    { nombre: 'mes', etiqueta: 'Mes', opciones: NOMBRES_MES },
+    { nombre: 'edad', etiqueta: 'Antigüedad', opciones: unicos(matriz.map((f) => f.edad)) },
+    ...(admin
+      ? [
+          { nombre: 'etapa', etiqueta: 'Etapa', opciones: unicos(matriz.map((f) => f.etapa)) },
+          { nombre: 'anioCulminacion', etiqueta: 'Año culminación', opciones: unicos(matriz.map((f) => culminacion(f.culminacion, anio))) },
+          { nombre: 'trimestreCulminacion', etiqueta: 'Trimestre culminación', opciones: unicos(matriz.map((f) => culminacion(f.culminacion, trimestre))) },
+        ]
+      : []),
+  ]
+
+  const verificadores = unicos(filas.map((f) => f.verificador))
+  const aniosAsignacion = unicos(filas.map((f) => anio(f.asignacion)))
+
+  const total = (etapa: string) => filas.filter((f) => f.etapa === etapa).length
+  const sumar = (campo: 'capital' | 'intereses' | 'saldoFavor') => pesos.format(filas.reduce((s, f) => s + f[campo], 0))
+  const porEtapa = (categorias: string[], clave: (f: (typeof filas)[number]) => string) =>
+    ETAPAS.map((etapa) => {
+      const c = contar(filas.filter((f) => f.etapa === etapa), clave)
+      return { nombre: NOMBRE_ETAPA[etapa], datos: categorias.map((k) => c.get(k) ?? 0) }
+    })
+
+  // Meses en orden cronológico.
+  const periodo = (f: (typeof filas)[number]) => (f.asignacion ? `${mes(f.asignacion)} ${anio(f.asignacion)}` : 'Sin fecha')
+  const periodos = [...new Set([...filas].sort((a, b) => (a.asignacion?.getTime() ?? 0) - (b.asignacion?.getTime() ?? 0)).map(periodo))]
+
+  const porZona = [...contar(filas, (f) => f.zona)].sort((a, b) => b[1] - a[1])
+  const recaudadores = [...contar(filas, (f) => f.recaudador)].sort((a, b) => b[1] - a[1]).map(([n]) => n)
+
+  const detalle = [...contar(filas, (f) => [f.etapa, f.verificador, f.recaudador, f.tipo].join('|'))]
+    .map(([k, n]) => ({ clave: k, partes: k.split('|'), n }))
+    .sort((a, b) => a.clave.localeCompare(b.clave, 'es'))
+
+  const profesionales = unicos(jornadas.map((m) => m.profesional))
+  const sumaPor = (nombre: string, valor: (m: (typeof jornadas)[number]) => number) =>
+    jornadas.filter((m) => m.profesional === nombre).reduce((s, m) => s + valor(m), 0)
+  const si = jornadas.filter((m) => m.culminado === 'SI').length
+  const no = jornadas.filter((m) => m.culminado === 'NO').length
+  const efectividad = jornadas.length ? `${((si / jornadas.length) * 100).toFixed(1)} %` : '—'
 
   return (
-    <Link href={href} className="group block">
-      <Card className={`border-l-4 ${accent2.border} p-6 transition-transform group-hover:-translate-y-0.5 group-hover:shadow-lg`}>
-        <p className={`text-xs font-semibold uppercase tracking-wide ${accent2.kicker}`}>{kicker}</p>
-        <h2 className="mt-1 text-sm font-medium text-ink-600">{title}</h2>
-        <p className="mt-3 font-display text-5xl font-medium tabular-nums text-ink-950">{value}</p>
-        <p className="mt-2 text-xs text-ink-400">{hint}</p>
-      </Card>
-    </Link>
+    <div className="space-y-6">
+      <PageHeader title="Inicio" description={admin ? 'Todos los profesionales' : 'Casos asignados a su cargo'} />
+      <Filtros ruta="/dashboard" filtros={filtros} valores={p} />
+
+      <h2 className="text-xl font-semibold text-fg">Matriz contable</h2>
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <Indicador titulo="Total requerimientos" valor={filas.length} detalle={`de ${matriz.length} en total`} />
+        {ETAPAS.map((e) => (
+          <Indicador key={e} titulo={NOMBRE_ETAPA[e]} valor={total(e)} detalle={`de ${matriz.filter((f) => f.etapa === e).length} en total`} />
+        ))}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Indicador titulo="Valor pendiente capital" valor={sumar('capital')} />
+        <Indicador titulo="Valor pendiente intereses" valor={sumar('intereses')} />
+        <Indicador titulo="Saldo a favor" valor={sumar('saldoFavor')} />
+      </div>
+
+      <Grafica titulo="Requerimientos por mes" tipo="barras" apilada etiquetas={periodos} series={porEtapa(periodos, periodo)} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Grafica titulo="Requerimientos por etapa" tipo="dona" etiquetas={filas.length ? ETAPAS.map((e) => NOMBRE_ETAPA[e]) : []} series={[{ nombre: 'Cantidad', datos: ETAPAS.map(total) }]} />
+        <Grafica titulo="Requerimientos por zona" tipo="barras" horizontal etiquetas={porZona.map(([z]) => z)} series={[{ nombre: 'Cantidad', datos: porZona.map(([, n]) => n) }]} />
+      </div>
+      <Grafica titulo="Profesionales a cargo del recaudador" tipo="barras" horizontal apilada etiquetas={recaudadores} series={porEtapa(recaudadores, (f) => f.recaudador)} />
+
+      <div className={tableWrap}>
+        <table className="w-full text-sm">
+          <thead className={theadRow}>
+            <tr>
+              <th className={th}>Etapa</th>
+              <th className={th}>Verificador</th>
+              <th className={th}>Recaudador</th>
+              <th className={th}>Tipo de información</th>
+              <th className={th}>Cantidad</th>
+            </tr>
+          </thead>
+          <tbody>
+            {detalle.map((d) => (
+              <tr key={d.clave} className={tr}>
+                {d.partes.map((parte, i) => (
+                  <td key={i} className={td}>{parte}</td>
+                ))}
+                <td className={`${td} tabular-nums`}>{d.n}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {admin && (
+        <div className="space-y-4">
+          <h2 className="pt-4 text-xl font-semibold text-fg">Prof. N1</h2>
+          <Grafica titulo="Casos y vigencias por profesional" tipo="barras" horizontal etiquetas={verificadores} series={[
+            { nombre: 'Casos', datos: verificadores.map((n) => filas.filter((f) => f.verificador === n).length) },
+            { nombre: 'Vigencias', datos: verificadores.map((n) => filas.filter((f) => f.verificador === n).reduce((s, f) => s + f.vigencias, 0)) },
+          ]} />
+          <Cruce titulo="Por profesional y etapa" filas={filas} anios={aniosAsignacion} claves={[(f) => f.verificador, (f) => f.etapa]} />
+          <Cruce titulo="Por profesional" filas={filas} anios={aniosAsignacion} claves={[(f) => f.verificador]} />
+        </div>
+      )}
+
+      <h2 className="pt-4 text-xl font-semibold text-fg">Maratón</h2>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Indicador titulo="Culminadas: sí" valor={si} />
+        <Indicador titulo="Culminadas: no" valor={no} />
+        <Indicador titulo="Efectividad de culminación" valor={efectividad} detalle={`${jornadas.length} casos programados`} />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Grafica titulo="Requerimientos por profesional" tipo="barras" etiquetas={profesionales} series={[
+          { nombre: 'Total casos', datos: profesionales.map((n) => sumaPor(n, () => 1)) },
+          { nombre: 'Total vigencias', datos: profesionales.map((n) => sumaPor(n, (m) => m.vigencias)) },
+        ]} />
+        <Grafica titulo="Estado de las verificaciones culminadas" tipo="barras" apilada etiquetas={profesionales} series={[
+          { nombre: 'Sí', datos: profesionales.map((n) => sumaPor(n, (m) => (m.culminado === 'SI' ? 1 : 0))) },
+          { nombre: 'No', datos: profesionales.map((n) => sumaPor(n, (m) => (m.culminado === 'NO' ? 1 : 0))) },
+        ]} />
+      </div>
+      <Grafica titulo="Avance de la verificación (%) por recaudado" tipo="barras" horizontal sufijo=" %" etiquetas={jornadas.map((m, i) => `${i + 1}. ${m.empresa.slice(0, 40)}`)} series={[
+        { nombre: '% estado verificación (programación)', datos: jornadas.map((m) => m.estado) },
+        { nombre: '% avance (ejecución)', datos: jornadas.map((m) => m.avance) },
+      ]} />
+    </div>
   )
 }
