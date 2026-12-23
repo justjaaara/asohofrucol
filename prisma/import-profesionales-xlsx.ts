@@ -145,7 +145,6 @@ async function main() {
         await tx.verificacion.updateMany({ where: { idProfesionalVerificacion: de }, data: { idProfesionalVerificacion: documento } })
         await tx.verificacion.updateMany({ where: { usuarioCreacion: de }, data: { usuarioCreacion: documento } })
         await tx.verificacion.updateMany({ where: { usuarioModificacion: de }, data: { usuarioModificacion: documento } })
-        await tx.maraton.updateMany({ where: { idProfesionalRecaudador: de }, data: { idProfesionalRecaudador: documento } })
         await tx.maraton.updateMany({ where: { idProfesionalVerificacion: de }, data: { idProfesionalVerificacion: documento } })
         await tx.maraton.updateMany({ where: { usuarioCreacion: de }, data: { usuarioCreacion: documento } })
         await tx.maraton.updateMany({ where: { usuarioModificacion: de }, data: { usuarioModificacion: documento } })

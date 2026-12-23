@@ -9,7 +9,6 @@ import { jsonResponse, errorResponse, unauthorized, forbidden, notFound } from '
 
 const includeRelations = {
   vigencias: { orderBy: { anio: 'asc' as const } },
-  profesionalRecaudador: { select: { documento: true, nombre: true } },
   profesionalVerificacion: { select: { documento: true, nombre: true } },
 }
 
@@ -101,7 +100,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
 
   const body = await request.json()
 
-  for (const campo of ['idProfesionalRecaudador', 'idProfesionalVerificacion']) {
+  for (const campo of ['idProfesionalVerificacion']) {
     if (body[campo] && !documentoDeRef(body[campo])) return errorResponse('Profesional no válido')
   }
 
@@ -115,7 +114,6 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   try {
     const scalarData = {
       fechaMaraton: toDate(body.fechaMaraton),
-      idProfesionalRecaudador: toProfesional(body.idProfesionalRecaudador),
       idProfesionalVerificacion: toProfesional(body.idProfesionalVerificacion),
       recaudadorIdentificado: body.recaudadorIdentificado || null,
       nit: BigInt(String(body.nit)),

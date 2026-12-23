@@ -9,7 +9,6 @@ import { jsonResponse, errorResponse, unauthorized, forbidden } from '@/lib/api'
 
 const includeRelations = {
   vigencias: { orderBy: { anio: 'asc' as const } },
-  profesionalRecaudador: { select: { documento: true, nombre: true } },
   profesionalVerificacion: { select: { documento: true, nombre: true } },
 }
 
@@ -84,12 +83,6 @@ function buildWhere(searchParams: URLSearchParams) {
   const recaudadorIdentificado = searchParams.get('recaudadorIdentificado')
   if (recaudadorIdentificado) where.recaudadorIdentificado = recaudadorIdentificado
 
-  const recaudador = searchParams.get('idProfesionalRecaudador')
-  if (recaudador) {
-    const documento = documentoDeRef(recaudador)
-    if (documento) where.idProfesionalRecaudador = documento
-  }
-
   const verificador = searchParams.get('idProfesionalVerificacion')
   if (verificador) {
     const documento = documentoDeRef(verificador)
@@ -139,7 +132,7 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json()
 
-  for (const campo of ['idProfesionalRecaudador', 'idProfesionalVerificacion']) {
+  for (const campo of ['idProfesionalVerificacion']) {
     if (body[campo] && !documentoDeRef(body[campo])) return errorResponse('Profesional no válido')
   }
 
@@ -155,7 +148,6 @@ export async function POST(request: NextRequest) {
   try {
     const data = {
       fechaMaraton: toDate(body.fechaMaraton),
-      idProfesionalRecaudador: toProfesional(body.idProfesionalRecaudador),
       idProfesionalVerificacion: toProfesional(body.idProfesionalVerificacion),
       recaudadorIdentificado: body.recaudadorIdentificado || null,
       nit: BigInt(String(body.nit)),
