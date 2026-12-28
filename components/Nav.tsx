@@ -10,8 +10,8 @@ const links = [
   { href: '/verificaciones', label: 'Verificaciones' },
   { href: '/maraton', label: 'Maratón' },
   { href: '/cruce', label: 'Cruce de productos' },
-  { href: '/profesionales', label: 'Profesionales', userLabel: 'Mi perfil' },
-  { href: '/parametricas', label: 'Paramétricas' },
+  { href: '/profesionales', label: 'Profesionales', soloAdmin: true },
+  { href: '/parametricas', label: 'Catálogos', soloAdmin: true },
 ]
 
 function initials(name?: string | null) {
@@ -64,7 +64,7 @@ export function Nav() {
       <nav className="mx-auto max-w-7xl px-4">
         <div className="flex items-center gap-1 overflow-x-auto py-2">
           {links
-            .filter((l) => isAdmin || l.href !== '/parametricas')
+            .filter((l) => isAdmin || !l.soloAdmin)
             .map((l) => {
               const active = pathname.startsWith(l.href)
               return (
@@ -76,7 +76,7 @@ export function Nav() {
                     active ? 'bg-white/15 text-white underline decoration-acento decoration-2 underline-offset-8' : 'text-white/80 hover:text-white'
                   }`}
                 >
-                  {l.userLabel ? (isAdmin ? l.label : l.userLabel) : l.label}
+                  {l.label}
                 </Link>
               )
             })}

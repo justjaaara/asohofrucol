@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server'
 import { getToken } from 'next-auth/jwt'
 
 const protectedPrefixes = ['/dashboard', '/verificaciones', '/profesionales', '/maraton', '/parametricas', '/cambiar-clave', '/cruce']
-const apiProtectedPrefixes = ['/api/verificaciones', '/api/profesionales', '/api/maraton', '/api/parametricas', '/api/cuenta']
+const apiProtectedPrefixes = ['/api/verificaciones', '/api/profesionales', '/api/maraton', '/api/parametricas', '/api/cuenta', '/api/exportar']
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -29,10 +29,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL('/login', request.url))
   }
 
-  // Un usuario estándar no debe ver el listado de profesionales ni sus roles —
-  // se le lleva directo a su propio perfil antes de que la página se renderice.
-  if (pathname === '/profesionales' && token.rol !== 'ADMINISTRADOR' && token.documento) {
-    return NextResponse.redirect(new URL(`/profesionales/${token.documento}`, request.url))
+  // Profesionales es solo para administradores (la página y la API lo vuelven a comprobar).
+  if (pathname.startsWith('/profesionales') && token.rol !== 'ADMINISTRADOR') {
+    return NextResponse.redirect(new URL('/dashboard', request.url))
   }
 
   return NextResponse.next()

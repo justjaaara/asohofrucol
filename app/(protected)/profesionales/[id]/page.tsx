@@ -50,9 +50,7 @@ export default async function EditarProfesionalPage({
   if (!user) redirect('/login')
 
   const admin = esAdmin(user.rol)
-  if (!admin && user.documento.toString() !== id) {
-    redirect('/profesionales')
-  }
+  if (!admin) redirect('/dashboard')
 
   const { profesional, roles, zonas } = await getData(id)
 

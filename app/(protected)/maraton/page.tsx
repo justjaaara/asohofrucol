@@ -6,6 +6,7 @@ import { filtroPorRol } from '@/lib/permisos'
 import { documentoDeRef, profesionalesActivos } from '@/lib/referencias'
 import { serialize } from '@/lib/serialize'
 import { DeleteButton } from '@/components/maraton/DeleteButton'
+import { Icono, claseAccion } from '@/components/ui/Iconos'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Card } from '@/components/ui/Card'
 import { Field, Input, Select } from '@/components/ui/Field'
@@ -235,12 +236,9 @@ export default async function MaratonPage({ searchParams }: SearchParams) {
                 </td>
                 <td className={td}>
                   <div className="flex items-center gap-3">
-                    <Link
-                      href={`/maraton/${item.idMaraton}`}
-                      className="font-medium text-brand-hover hover:text-fg hover:underline"
-                    >
-                      Editar
-                    </Link>
+                    <Link href={`/maraton/${item.idMaraton}`} className={claseAccion('editar')} title="Editar" aria-label={`Editar registro ${item.idMaraton}`}>
+                        <Icono accion="editar" />
+                      </Link>
                     <DeleteButton id={item.idMaraton} />
                   </div>
                 </td>

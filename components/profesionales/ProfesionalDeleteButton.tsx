@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { Icono, claseAccion } from '@/components/ui/Iconos'
 
 export function ProfesionalDeleteButton({ id }: { id: string }) {
   const router = useRouter()
@@ -21,9 +22,11 @@ export function ProfesionalDeleteButton({ id }: { id: string }) {
   return (
     <button
       onClick={handleDelete}
-      className="text-sm font-medium text-error-fg hover:underline"
+      className={claseAccion('desactivar')}
+      title="Desactivar"
+      aria-label={`Desactivar ${id}`}
     >
-      Desactivar
+      <Icono accion="desactivar" />
     </button>
   )
 }
