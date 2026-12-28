@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { Icono, claseAccion } from '@/components/ui/Iconos'
 import { useState } from 'react'
 
 export function DeleteButton({ id }: { id: number }) {
@@ -28,9 +29,11 @@ export function DeleteButton({ id }: { id: number }) {
       type="button"
       onClick={handleDelete}
       disabled={loading}
-      className="font-medium text-error-fg hover:underline disabled:opacity-50"
+      className={claseAccion('eliminar')}
+      title="Eliminar"
+      aria-label={`Eliminar ${id}`}
     >
-      {loading ? 'Eliminando...' : 'Eliminar'}
+      <Icono accion="eliminar" />
     </button>
   )
 }

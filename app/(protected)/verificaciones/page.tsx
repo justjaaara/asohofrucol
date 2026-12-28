@@ -5,6 +5,7 @@ import { filtroPorRol } from '@/lib/permisos'
 import Link from 'next/link'
 import { DeleteButton } from '@/components/verificaciones/DeleteButton'
 import type { Prisma } from '@prisma/client'
+import { Icono, claseAccion } from '@/components/ui/Iconos'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Card } from '@/components/ui/Card'
 import { Field, Input, Select } from '@/components/ui/Field'
@@ -199,8 +200,8 @@ export default async function VerificacionesPage({
                   </td>
                   <td className={td}>
                     <div className="flex gap-3">
-                      <Link href={`/verificaciones/${item.idVerificacion}`} className="font-medium text-brand-hover hover:text-fg hover:underline">
-                        Editar
+                      <Link href={`/verificaciones/${item.idVerificacion}`} className={claseAccion('editar')} title="Editar" aria-label={`Editar verificación ${item.idVerificacion}`}>
+                        <Icono accion="editar" />
                       </Link>
                       <DeleteButton id={item.idVerificacion} />
                     </div>

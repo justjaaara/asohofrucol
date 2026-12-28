@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers'
 import { getCurrentUser } from '@/lib/session'
 import { esAdmin } from '@/lib/permisos'
 import { ProfesionalDeleteButton } from '@/components/profesionales/ProfesionalDeleteButton'
+import { Icono, claseAccion } from '@/components/ui/Iconos'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -50,11 +51,7 @@ export default async function ProfesionalesPage() {
   if (!user) redirect('/login')
 
   const admin = esAdmin(user.rol)
-  if (!admin) {
-    // Un usuario estándar no debe poder ver el listado de otros profesionales
-    // ni sus roles — solo gestiona su propio perfil.
-    redirect(`/profesionales/${user.documento}`)
-  }
+  if (!admin) redirect('/dashboard')
 
   const profesionales = await fetchApi<Profesional[]>('/api/profesionales')
   const userDocumento = user.documento.toString()
@@ -99,14 +96,9 @@ export default async function ProfesionalesPage() {
                 </td>
                 <td className={td}>
                   <div className="flex items-center gap-3">
-                    {(admin || p.documento === userDocumento) && (
-                      <Link
-                        href={`/profesionales/${p.documento}`}
-                        className="font-medium text-brand-hover hover:text-fg hover:underline"
-                      >
-                        Editar
-                      </Link>
-                    )}
+                    <Link href={`/profesionales/${p.documento}`} className={claseAccion('editar')} title="Editar" aria-label={`Editar ${p.nombre}`}>
+                      <Icono accion="editar" />
+                    </Link>
                     {admin && p.documento !== userDocumento && (
                       <ProfesionalDeleteButton id={p.documento} />
                     )}

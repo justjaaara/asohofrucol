@@ -22,7 +22,7 @@ export default async function ParametricasPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Paramétricas" description="Listas desplegables usadas en los formularios del sistema" />
+      <PageHeader title="Catálogos" description="Listas desplegables usadas en los formularios del sistema" />
       <ParametricasManager grouped={grouped} />
     </div>
   )

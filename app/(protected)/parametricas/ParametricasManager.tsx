@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Card } from '@/components/ui/Card'
 import { Field, Input, Select, CheckboxLabel } from '@/components/ui/Field'
 import { Button } from '@/components/ui/Button'
+import { Icono, claseAccion } from '@/components/ui/Iconos'
 import { Badge } from '@/components/ui/Badge'
 
 type Parametrica = {
@@ -206,21 +207,16 @@ export function ParametricasManager({
                     )}
                   </div>
                   <div className="flex gap-1">
-                    <button
-                      onClick={() => startEdit(p)}
-                      className="rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-surface-1"
-                    >
-                      Editar
+                    <button onClick={() => startEdit(p)} className={claseAccion('editar')} title="Editar" aria-label={`Editar ${p.valor}`}>
+                      <Icono accion="editar" />
                     </button>
                     <button
                       onClick={() => toggleActivo(p)}
-                      className={`rounded-md px-2 py-1 text-xs font-medium ${
-                        p.activo
-                          ? 'text-error-fg hover:bg-error-bg'
-                          : 'text-brand-hover hover:bg-surface-1'
-                      }`}
+                      className={claseAccion(p.activo ? 'desactivar' : 'activar')}
+                      title={p.activo ? 'Desactivar' : 'Activar'}
+                      aria-label={`${p.activo ? 'Desactivar' : 'Activar'} ${p.valor}`}
                     >
-                      {p.activo ? 'Desactivar' : 'Activar'}
+                      <Icono accion={p.activo ? 'desactivar' : 'activar'} />
                     </button>
                   </div>
                 </li>

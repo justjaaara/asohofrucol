@@ -37,9 +37,7 @@ export async function GET(
   const documento = parseDocumento(id)
   if (!documento) return notFound()
 
-  if (!esAdmin(user.rol) && user.documento !== documento) {
-    return forbidden()
-  }
+  if (!esAdmin(user.rol)) return forbidden()
 
   const profesional = await prisma.profesional.findUnique({
     where: { documento },
@@ -61,10 +59,7 @@ export async function PUT(
   const documento = parseDocumento(id)
   if (!documento) return notFound()
 
-  const admin = esAdmin(user.rol)
-  if (!admin && user.documento !== documento) {
-    return forbidden()
-  }
+  if (!esAdmin(user.rol)) return forbidden()
 
   const profesional = await prisma.profesional.findUnique({
     where: { documento },
@@ -78,7 +73,7 @@ export async function PUT(
   if (nombre !== undefined) data.nombre = nombre
   if (correo !== undefined) data.correo = correo || null
   if (Array.isArray(zonas)) data.zonas = zonas.filter((z) => typeof z === 'string')
-  if (admin && idRol !== undefined) data.idRol = Number(idRol)
+  if (idRol !== undefined) data.idRol = Number(idRol)
 
   // La clave propia se cambia en /cambiar-clave, que exige la actual.
   if (typeof password === 'string' && password) {
@@ -88,9 +83,9 @@ export async function PUT(
     data.passwordHash = await hashClave(password, { temporal: true })
   }
 
-  // El usuario de ingreso solo cambia cuando un administrador cambia el correo.
+  // El usuario de ingreso sigue al correo.
   const usuario = typeof correo === 'string' ? usuarioDesdeCorreo(correo) : null
-  if (admin && usuario && usuario !== profesional.usuario) {
+  if (usuario && usuario !== profesional.usuario) {
     if (await prisma.profesional.findUnique({ where: { usuario } })) {
       return errorResponse(`El usuario ${usuario} ya está en uso`, 409)
     }

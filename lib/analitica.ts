@@ -30,9 +30,16 @@ export function contar<T>(filas: T[], clave: (f: T) => string) {
 
 type Usuario = { documento: bigint; rol: string }
 
-export async function leerMatriz(user: Usuario) {
+// Con un año, la base devuelve solo ese año; así la descarga no crece con el histórico.
+function delAnio(campo: string, valor?: string) {
+  if (!valor || !/^\d{4}$/.test(valor)) return {}
+  const n = Number(valor)
+  return { [campo]: { gte: new Date(Date.UTC(n, 0, 1)), lt: new Date(Date.UTC(n + 1, 0, 1)) } }
+}
+
+export async function leerMatriz(user: Usuario, soloAnio?: string) {
   const filas = await prisma.verificacion.findMany({
-    where: filtroPorRol({}, user),
+    where: filtroPorRol(delAnio('fechaAsignacion', soloAnio), user),
     include: {
       profesionalVerificacion: { select: { nombre: true } },
       profesionalRecaudador: { select: { nombre: true } },
@@ -40,6 +47,7 @@ export async function leerMatriz(user: Usuario) {
     },
   })
   return filas.map((v) => ({
+    id: v.idVerificacion,
     etapa: v.etapa,
     tipo: v.tipoInformacion,
     zona: v.zona ?? 'Sin zona',
@@ -57,12 +65,13 @@ export async function leerMatriz(user: Usuario) {
 
 export type FilaMatriz = Awaited<ReturnType<typeof leerMatriz>>[number]
 
-export async function leerMaraton(user: Usuario) {
+export async function leerMaraton(user: Usuario, soloAnio?: string) {
   const filas = await prisma.maraton.findMany({
-    where: filtroPorRol({}, user),
+    where: filtroPorRol(delAnio('fechaMaraton', soloAnio), user),
     include: { profesionalVerificacion: { select: { nombre: true } } },
   })
   return filas.map((m) => ({
+    id: m.idMaraton,
     fecha: m.fechaMaraton,
     profesional: m.profesionalVerificacion?.nombre.toUpperCase() ?? 'SIN ASIGNAR',
     empresa: m.razonSocial ?? String(m.nit),
@@ -71,4 +80,36 @@ export async function leerMaraton(user: Usuario) {
     estado: Number(m.porcentajeEstadoVerificacion ?? 0),
     avance: Number(m.porcentajeAvance ?? 0),
   }))
+}
+
+export type FiltrosInicio = Record<string, string | undefined>
+
+export type FilaMaraton = Awaited<ReturnType<typeof leerMaraton>>[number]
+
+const culminacion = (fecha: Date | null, valor: (f: Date | null) => string) => (fecha ? valor(fecha) : 'Activos')
+
+// Los usan las gráficas de Inicio y la descarga en Excel. Los filtros de etapa y
+// culminación son de la sección Prof. N1: solo aplican para administradores.
+export function filtrarMatriz(filas: FilaMatriz[], p: FiltrosInicio, admin: boolean) {
+  return filas.filter(
+    (f) =>
+      (!p.profesional || f.verificador === p.profesional) &&
+      (!p.anio || anio(f.asignacion) === p.anio) &&
+      (!p.trimestre || trimestre(f.asignacion) === p.trimestre) &&
+      (!p.mes || mes(f.asignacion) === p.mes) &&
+      (!p.edad || f.edad === p.edad) &&
+      (!admin || !p.etapa || f.etapa === p.etapa) &&
+      (!admin || !p.anioCulminacion || culminacion(f.culminacion, anio) === p.anioCulminacion) &&
+      (!admin || !p.trimestreCulminacion || culminacion(f.culminacion, trimestre) === p.trimestreCulminacion),
+  )
+}
+
+export function filtrarMaraton(filas: FilaMaraton[], p: FiltrosInicio) {
+  return filas.filter(
+    (m) =>
+      (!p.profesional || m.profesional === p.profesional) &&
+      (!p.anio || anio(m.fecha) === p.anio) &&
+      (!p.trimestre || trimestre(m.fecha) === p.trimestre) &&
+      (!p.mes || mes(m.fecha) === p.mes),
+  )
 }

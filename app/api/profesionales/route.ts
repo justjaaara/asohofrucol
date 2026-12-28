@@ -22,15 +22,7 @@ export async function GET(request: NextRequest) {
   const user = await getCurrentUserFromRequest(request)
   if (!user) return unauthorized()
 
-  if (!esAdmin(user.rol)) {
-    // Un usuario estándar solo puede ver su propio registro, nunca el de
-    // otros profesionales ni sus roles.
-    const data = await prisma.profesional.findMany({
-      where: { documento: user.documento },
-      select: profesionalSelect,
-    })
-    return jsonResponse(data)
-  }
+  if (!esAdmin(user.rol)) return forbidden()
 
   const { searchParams } = request.nextUrl
   const incluirInactivos = searchParams.get('inactivos') === 'true'
